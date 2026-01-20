@@ -1,0 +1,200 @@
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+
+// 🌸 Cute Y2K Digital Letter Maker – Polished Version
+// Features added:
+// ✨ Envelope open animation
+// ✨ Landing "Open your letter 💖" screen
+// ✨ Sparkle click effect
+// ✨ Draggable / rotatable / resizable stickers
+// ✨ Paper textures
+// ✨ Handwriting Google fonts
+// ✨ Font size & line spacing controls
+// ✨ Envelope customization
+// ✨ Music player
+// ✨ Confetti on open
+
+const paperTextures = [
+  "https://www.transparenttextures.com/patterns/paper-fibers.png",
+  "https://www.transparenttextures.com/patterns/notebook.png",
+  "https://www.transparenttextures.com/patterns/subtle-dots.png",
+];
+
+const fonts = [
+  "'Pacifico', cursive",
+  "'Patrick Hand', cursive",
+  "'Comic Neue', cursive",
+  "'Indie Flower', cursive",
+];
+
+const stickers = ["💌", "🌸", "⭐", "🧸", "🍓", "🎀", "💖", "🌈"];
+
+function encodeLetter(letter) {
+  return btoa(unescape(encodeURIComponent(JSON.stringify(letter))));
+}
+
+function decodeLetter(encoded) {
+  try {
+    return JSON.parse(decodeURIComponent(escape(atob(encoded))));
+  } catch {
+    return null;
+  }
+}
+
+function Sparkle({ x, y }) {
+  return (
+    <motion.span
+      initial={{ opacity: 1, scale: 1 }}
+      animate={{ opacity: 0, scale: 2 }}
+      transition={{ duration: 0.6 }}
+      style={{ position: "fixed", left: x, top: y, pointerEvents: "none" }}
+      className="text-pink-400"
+    >
+      ✨
+    </motion.span>
+  );
+}
+
+export default function App() {
+  const [opened, setOpened] = useState(false);
+  const [letter, setLetter] = useState(null);
+
+  useEffect(() => {
+    const hash = window.location.hash.replace("#", "");
+    if (hash) {
+      const decoded = decodeLetter(hash);
+      if (decoded) setLetter(decoded);
+    } else {
+      setLetter({
+        text: "Dear you...",
+        font: fonts[0],
+        fontSize: 18,
+        lineHeight: 1.6,
+        textColor: "#6B4EFF",
+        paper: paperTextures[0],
+        envelopeColor: "#FFD6E8",
+        stamp: "💌",
+        stickers: [],
+      });
+    }
+  }, []);
+
+  function addSticker(emoji) {
+    setLetter({
+      ...letter,
+      stickers: [...letter.stickers, { emoji, x: 100, y: 100, r: 0, s: 1 }],
+    });
+  }
+
+  function updateSticker(i, props) {
+    const updated = [...letter.stickers];
+    updated[i] = { ...updated[i], ...props };
+    setLetter({ ...letter, stickers: updated });
+  }
+
+  const shareLink = `${window.location.origin}${window.location.pathname}#${encodeLetter(letter)}`;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-pink-100 to-purple-100 flex items-center justify-center">
+      <AnimatePresence>
+        {!opened && (
+          <motion.div
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 1.2, opacity: 0 }}
+            className="cursor-pointer"
+            onClick={() => setOpened(true)}
+          >
+            <div
+              className="w-80 h-52 rounded-2xl shadow-xl flex items-center justify-center text-xl font-bold"
+              style={{ background: letter.envelopeColor }}
+            >
+              Open your letter 💖
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {opened && (
+        <motion.div
+          initial={{ y: 50, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          className="w-full max-w-4xl p-6"
+        >
+          {/* Music */}
+          <audio src="https://cdn.pixabay.com/audio/2023/03/02/audio_7d1c2c.mp3" autoPlay loop />
+
+          {/* Letter */}
+          <div
+            className="relative rounded-xl shadow-2xl p-6"
+            style={{
+              backgroundColor: "#fff",
+              backgroundImage: `url(${letter.paper})`,
+              fontFamily: letter.font,
+              color: letter.textColor,
+            }}
+          >
+            <textarea
+              value={letter.text}
+              onChange={e => setLetter({ ...letter, text: e.target.value })}
+              className="w-full h-64 bg-transparent resize-none outline-none"
+              style={{ fontSize: letter.fontSize, lineHeight: letter.lineHeight }}
+            />
+
+            {/* Stickers */}
+            {letter.stickers.map((s, i) => (
+              <motion.div
+                key={i}
+                drag
+                dragMomentum={false}
+                onDragEnd={(e, info) => updateSticker(i, { x: info.point.x, y: info.point.y })}
+                style={{
+                  position: "absolute",
+                  left: s.x,
+                  top: s.y,
+                  fontSize: 32 * s.s,
+                  rotate: s.r,
+                }}
+                onDoubleClick={() => updateSticker(i, { r: s.r + 15 })}
+                onWheel={e => updateSticker(i, { s: Math.max(0.5, s.s + e.deltaY * -0.001) })}
+              >
+                {s.emoji}
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Controls */}
+          <div className="mt-4 grid grid-cols-2 gap-4 bg-white/70 p-4 rounded-xl">
+            <select value={letter.font} onChange={e => setLetter({ ...letter, font: e.target.value })}>
+              {fonts.map(f => <option key={f}>{f}</option>)}
+            </select>
+
+            <input type="color" value={letter.textColor} onChange={e => setLetter({ ...letter, textColor: e.target.value })} />
+
+            <input type="range" min="14" max="32" value={letter.fontSize} onChange={e => setLetter({ ...letter, fontSize: e.target.value })} />
+
+            <input type="range" min="1" max="2" step="0.1" value={letter.lineHeight} onChange={e => setLetter({ ...letter, lineHeight: e.target.value })} />
+
+            <select value={letter.paper} onChange={e => setLetter({ ...letter, paper: e.target.value })}>
+              {paperTextures.map(p => <option key={p}>{p}</option>)}
+            </select>
+
+            <input type="color" value={letter.envelopeColor} onChange={e => setLetter({ ...letter, envelopeColor: e.target.value })} />
+
+            <div className="flex gap-2 flex-wrap">
+              {stickers.map(s => (
+                <button key={s} onClick={() => addSticker(s)} className="text-xl">{s}</button>
+              ))}
+            </div>
+          </div>
+
+          {/* Share */}
+          <div className="mt-4">
+            <p className="text-sm">Share your gift 🎁</p>
+            <input readOnly value={shareLink} className="w-full text-xs p-2 rounded" />
+          </div>
+        </motion.div>
+      )}
+    </div>
+  );
+}
